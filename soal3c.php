@@ -10,13 +10,22 @@ if ($conn->connect_error) {
     die("Koneksi gagal: " . $conn->connect_error);
 }
 
+// ambil keyword dari form pencarian
+$search = isset($_GET['search']) ? $conn->real_escape_string($_GET['search']) : "";
+
+// SQL dasar
 $sql = "
     SELECT h.hobi, COUNT(DISTINCT h.person_id) AS jumlah_person
     FROM hobi h
     JOIN person p ON p.id = h.person_id
-    GROUP BY h.hobi
-    ORDER BY jumlah_person DESC
 ";
+
+// filter jika ada pencarian
+if (!empty($search)) {
+    $sql .= " WHERE h.hobi LIKE '%$search%'";
+}
+
+$sql .= " GROUP BY h.hobi ORDER BY jumlah_person DESC";
 
 $result = $conn->query($sql);
 ?>
@@ -39,21 +48,40 @@ $result = $conn->query($sql);
         th {
             background-color: #f2f2f2;
         }
+        .search-box {
+            text-align: center;
+            margin: 20px;
+        }
     </style>
 </head>
 <body>
     <h2 style="text-align:center;">Laporan Jumlah Person per Hobi</h2>
+
+    <div class="search-box">
+        <form method="get">
+            <input type="text" name="search" placeholder="Cari hobi..." value="<?= htmlspecialchars($search) ?>">
+            <button type="submit">Search</button>
+            <a href="soal3c.php">Reset</a>
+        </form>
+    </div>
+
     <table>
         <tr>
             <th>Hobi</th>
             <th>Jumlah Person</th>
         </tr>
-        <?php while ($row = $result->fetch_assoc()): ?>
+        <?php if ($result->num_rows > 0): ?>
+            <?php while ($row = $result->fetch_assoc()): ?>
+                <tr>
+                    <td><?= htmlspecialchars($row['hobi']) ?></td>
+                    <td><?= $row['jumlah_person'] ?></td>
+                </tr>
+            <?php endwhile; ?>
+        <?php else: ?>
             <tr>
-                <td><?= htmlspecialchars($row['hobi']) ?></td>
-                <td><?= $row['jumlah_person'] ?></td>
+                <td colspan="2">Tidak ada data</td>
             </tr>
-        <?php endwhile; ?>
+        <?php endif; ?>
     </table>
 </body>
 </html>
